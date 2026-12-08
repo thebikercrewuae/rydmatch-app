@@ -25,6 +25,7 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   int _currentIndex = 0;
+  bool _profileIncomplete = false;
   final NotificationService _notificationService = NotificationService.instance;
 
   // Only screens that live inside the IndexedStack (Discover tab)
@@ -42,6 +43,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     _checkNearbyMatches();
     _startBackgroundProximity();
     _checkPendingJoinGroup();
+    _checkProfileComplete();
   }
 
   Future<void> _ensurePioneerMembership() async {
@@ -169,6 +171,79 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   }
 
 
+
+  Future<void> _checkProfileComplete() async {
+    try {
+      final isComplete = await ProfileService.isProfileComplete();
+      if (mounted && !isComplete) {
+        setState(() => _profileIncomplete = true);
+      }
+    } catch (_) {}
+  }
+
+  Widget _buildProfileReminderBanner() {
+    if (!_profileIncomplete) return const SizedBox.shrink();
+    return Material(
+      color: Colors.transparent,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1A6BFF).withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFF1A6BFF).withValues(alpha: 0.3)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.info_outline, color: Color(0xFF1A6BFF), size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'Complete your profile',
+                    style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Finish setup to discover riders near you',
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            TextButton(
+              onPressed: () {
+                Navigator.of(context, rootNavigator: true)
+                    .pushNamed('/profile-setup-screen')
+                    .then((_) {
+                      if (mounted) {
+                        _checkProfileComplete();
+                        setState(() => _currentIndex = 0);
+                      }
+                    });
+              },
+              style: TextButton.styleFrom(
+                minimumSize: Size.zero,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text('Finish', style: TextStyle(color: Color(0xFF1A6BFF), fontSize: 13, fontWeight: FontWeight.w600)),
+            ),
+            IconButton(
+              icon: const Icon(Icons.close, size: 16, color: Colors.white38),
+              onPressed: () => setState(() => _profileIncomplete = false),
+              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+              padding: EdgeInsets.zero,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
   Future<void> _openCameraToPost() async {
     try {
       final photo = await ImagePicker().pickImage(
@@ -289,7 +364,14 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             ),
             body: ColoredBox(
               color: AppTheme.backgroundLight,
-              child: IndexedStack(index: 0, children: _screens),
+              child: Column(
+                children: [
+                  _buildProfileReminderBanner(),
+                  Expanded(
+                    child: IndexedStack(index: 0, children: _screens),
+                  ),
+                ],
+              ),
             ),
             bottomNavigationBar: Padding(
               padding: const EdgeInsets.only(bottom: 0),

@@ -9,6 +9,7 @@ import '../../services/premium_service.dart';
 import './widgets/forgot_password_modal_widget.dart';
 import '../../widgets/app_icons.dart';
 import '../../widgets/app_logo_widget.dart';
+import '../../services/social_auth_service.dart';
 // BrandLogoFull is exported from app_logo_widget.dart
 
 class LoginScreen extends StatefulWidget {
@@ -34,6 +35,61 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+
+  Future<void> _signInWithGoogle() async {
+    setState(() { _isLoading = true; _errorMessage = null; });
+    try {
+      final success = await SocialAuthService().signInWithGoogle();
+      if (!mounted) return;
+      if (success) {
+        // Post-login setup (same as email login)
+        try {
+          await SessionService.saveSession(staySignedIn: true).timeout(const Duration(seconds: 2));
+        } catch (_) {}
+        try {
+          await ProfileService.restoreProfileFromSupabase().timeout(const Duration(seconds: 3));
+        } catch (_) {}
+        try {
+          await PremiumService().refresh(reason: 'google_login').timeout(const Duration(seconds: 3));
+        } catch (_) {}
+        if (!mounted) return;
+        setState(() => _isLoading = false);
+        Navigator.pushNamedAndRemoveUntil(context, '/main-screen', (route) => false);
+      } else {
+        setState(() { _isLoading = false; });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { _isLoading = false; _errorMessage = 'Google sign-in failed. Please try again.'; });
+    }
+  }
+
+  Future<void> _signInWithApple() async {
+    setState(() { _isLoading = true; _errorMessage = null; });
+    try {
+      final success = await SocialAuthService().signInWithApple();
+      if (!mounted) return;
+      if (success) {
+        try {
+          await SessionService.saveSession(staySignedIn: true).timeout(const Duration(seconds: 2));
+        } catch (_) {}
+        try {
+          await ProfileService.restoreProfileFromSupabase().timeout(const Duration(seconds: 3));
+        } catch (_) {}
+        try {
+          await PremiumService().refresh(reason: 'apple_login').timeout(const Duration(seconds: 3));
+        } catch (_) {}
+        if (!mounted) return;
+        setState(() => _isLoading = false);
+        Navigator.pushNamedAndRemoveUntil(context, '/main-screen', (route) => false);
+      } else {
+        setState(() => _isLoading = false);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { _isLoading = false; _errorMessage = 'Apple sign-in failed. Please try again.'; });
+    }
+  }
   Future<void> _signIn() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -58,19 +114,19 @@ class _LoginScreenState extends State<LoginScreen> {
       }
 
       try {
-        await SessionService.saveSession(staySignedIn: _staySignedIn).timeout(const Duration(seconds: 3));
+        await SessionService.saveSession(staySignedIn: _staySignedIn).timeout(const Duration(seconds: 2));
       } catch (e) {
         debugPrint('LoginScreen: saveSession failed: $e');
       }
 
       try {
-        await ProfileService.restoreProfileFromSupabase().timeout(const Duration(seconds: 5));
+        await ProfileService.restoreProfileFromSupabase().timeout(const Duration(seconds: 3));
       } catch (e) {
         debugPrint('LoginScreen: restoreProfileFromSupabase failed: $e');
       }
 
       try {
-        await PremiumService().refresh(reason: 'login').timeout(const Duration(seconds: 5));
+        await PremiumService().refresh(reason: 'login').timeout(const Duration(seconds: 3));
       } catch (e) {
         debugPrint('LoginScreen: premium refresh failed: $e');
       }
@@ -413,7 +469,85 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           SizedBox(height: 2.5.h),
                           // Divider
-                          // remove divider and social buttons
+                SizedBox(height: 2.h),
+                // Divider
+                Row(
+                  children: [
+                    Expanded(
+                      child: Divider(
+                        color: Colors.white.withValues(alpha: 0.15),
+                        thickness: 1,
+                      ),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 3.w),
+                      child: Text(
+                        'or',
+                        style: GoogleFonts.dmSans(
+                          fontSize: 11.sp,
+                          color: Colors.white.withValues(alpha: 0.4),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Divider(
+                        color: Colors.white.withValues(alpha: 0.15),
+                        thickness: 1,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 2.h),
+                // Google Sign-In
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _isLoading ? null : _signInWithGoogle,
+                    icon: Image.asset(
+                      'assets/images/google_logo.png',
+                      width: 20,
+                      height: 20,
+                      errorBuilder: (_, __, ___) => const Icon(Icons.g_mobiledata, color: Colors.white, size: 20),
+                    ),
+                    label: Text(
+                      'Continue with Google',
+                      style: GoogleFonts.dmSans(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
+                      padding: EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                ),
+                SizedBox(height: 1.5.h),
+                // Apple Sign-In
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _isLoading ? null : _signInWithApple,
+                    icon: const Icon(Icons.apple, color: Colors.white, size: 22),
+                    label: Text(
+                      'Continue with Apple',
+                      style: GoogleFonts.dmSans(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
+                      padding: EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                ),
                         ],
                       ),
                     ),

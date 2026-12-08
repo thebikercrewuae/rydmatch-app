@@ -1,11 +1,17 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sizer/sizer.dart';
+import 'package:share_plus/share_plus.dart';
 
 class EmptyStateWidget extends StatelessWidget {
   final VoidCallback onExpandRadius;
+  final VoidCallback? onBrowseEvents;
 
-  const EmptyStateWidget({super.key, required this.onExpandRadius});
+  const EmptyStateWidget({
+    super.key,
+    required this.onExpandRadius,
+    this.onBrowseEvents,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -43,24 +49,6 @@ class EmptyStateWidget extends StatelessWidget {
                   color: theme.colorScheme.primary.withValues(alpha: 0.45),
                   size: 52,
                 ),
-                Positioned(
-                  bottom: 1.w,
-                  right: 1.w,
-                  child: Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF2A2A2A) : Colors.white,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.1),
-                          blurRadius: 8,
-                        ),
-                      ],
-                    ),
-                    child: SizedBox(),
-                  ),
-                ),
               ],
             ),
             SizedBox(height: 3.h),
@@ -74,7 +62,7 @@ class EmptyStateWidget extends StatelessWidget {
             ),
             SizedBox(height: 1.h),
             Text(
-              'Expand your search radius to discover\nmore compatible riding partners',
+              'Expand your search radius, invite friends,\nor discover events near you.',
               style: GoogleFonts.manrope(
                 fontSize: 11.sp,
                 fontWeight: FontWeight.w400,
@@ -84,9 +72,10 @@ class EmptyStateWidget extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
             SizedBox(height: 3.h),
+            // Expand Radius button
             ElevatedButton.icon(
               onPressed: onExpandRadius,
-              icon: SizedBox(),
+              icon: const Icon(Icons.expand, size: 18),
               label: Text(
                 'Expand Radius',
                 style: GoogleFonts.manrope(
@@ -97,15 +86,54 @@ class EmptyStateWidget extends StatelessWidget {
               style: ElevatedButton.styleFrom(
                 backgroundColor: theme.colorScheme.primary,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 28,
-                  vertical: 14,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12.0),
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
               ),
             ),
+            SizedBox(height: 1.5.h),
+            // Invite Friends button
+            OutlinedButton.icon(
+              onPressed: () {
+                SharePlus.instance.share(
+                  ShareParams(
+                    text: 'Join me on RydMatch - the motorcycle community app. Discover riders, join group rides, and find events near you!\n\nApp Store: https://apps.apple.com/us/app/rydmatch/id6784371001\nGoogle Play: https://play.google.com/store/apps/details?id=com.rydmatch.app',
+                    subject: 'Join me on RydMatch',
+                  ),
+                );
+              },
+              icon: const Icon(Icons.person_add_rounded, size: 18),
+              label: Text(
+                'Invite Riders',
+                style: GoogleFonts.manrope(
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: theme.colorScheme.primary,
+                side: BorderSide(color: theme.colorScheme.primary.withValues(alpha: 0.4)),
+                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
+              ),
+            ),
+            if (onBrowseEvents != null) ...[
+              SizedBox(height: 1.5.h),
+              // Browse Events button
+              TextButton.icon(
+                onPressed: onBrowseEvents,
+                icon: const Icon(Icons.event_rounded, size: 18),
+                label: Text(
+                  'Browse Events Near You',
+                  style: GoogleFonts.manrope(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  foregroundColor: isDark ? Colors.white70 : Colors.black54,
+                ),
+              ),
+            ],
           ],
         ),
       ),

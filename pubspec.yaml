@@ -1,4 +1,4 @@
-name: rydmatch
+﻿name: rydmatch
 description: RydMatch - Just Ride
 publish_to: none
 version: 1.0.48+50
@@ -11,6 +11,8 @@ dependencies:
     sdk: flutter
 
   supabase_flutter: ^2.14.1
+  google_sign_in: ^6.2.1
+  sign_in_with_apple: ^6.1.0
   sizer: ^2.0.15
   flutter_svg: ^2.0.9
   google_fonts: ^6.1.0

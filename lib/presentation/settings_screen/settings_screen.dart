@@ -1656,11 +1656,25 @@ SettingsSectionWidget(
           ElevatedButton(
             onPressed: () async {
               Navigator.of(ctx).pop();
-              await SupabaseService.instance.client.auth.signOut();
-              await PushNotificationService().deleteToken();
-              await PremiumService().clearLocalState();
-              await PremiumService().clearLocalState();
-              await SessionService.clearSession();
+              // Clear pioneer cache so it doesn't persist across accounts
+              try {
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.remove('_is_pioneer');
+                await prefs.remove('_pioneer_number');
+              } catch (_) {}
+              // Sign out with timeouts to prevent hanging
+              try {
+                await SupabaseService.instance.client.auth.signOut().timeout(const Duration(seconds: 3));
+              } catch (_) {}
+              try {
+                await PushNotificationService().deleteToken().timeout(const Duration(seconds: 2));
+              } catch (_) {}
+              try {
+                await PremiumService().clearLocalState().timeout(const Duration(seconds: 2));
+              } catch (_) {}
+              try {
+                await SessionService.clearSession().timeout(const Duration(seconds: 2));
+              } catch (_) {}
               if (context.mounted) {
                 Navigator.of(
                   context,

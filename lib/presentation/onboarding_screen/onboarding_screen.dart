@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
@@ -51,6 +51,16 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       illustrationWidgets: _RideGroupsIllustration(),
     ),
     _OnboardingPage(
+      title: 'Join Events & Charity Rides',
+      subtitle:
+          'Discover motorcycle events near you, join ride groups with QR codes, and connect with real-time voice comms. Charity rides, group rides, and community events — all in one place.',
+      gradient: [Color(0xFF1A6BFF), Color(0xFF0D4FCC)],
+      accentColor: Color(0xFF4D9AFF),
+      icon: Icons.event_rounded,
+      illustrationWidgets: _EventsIllustration(),
+    ),
+
+    _OnboardingPage(
       title: 'Ride with Confidence',
       subtitle:
           'Emergency SOS, live location sharing, and trusted contact alerts keep you safe on every journey. Your safety is our priority. Verified members build trust. Upload your license after setup to get a verified badge.',
@@ -58,6 +68,15 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       accentColor: Color(0xFFFFCA28),
       icon: Icons.shield_rounded,
       illustrationWidgets: _SafetyIllustration(),
+    ),
+    _OnboardingPage(
+      title: 'Be a Pioneer Rider',
+      subtitle:
+          'Join as one of the first 100 riders and get Premium free for life. Founding members get an exclusive badge, priority listings, and permanent access to all features.',
+      gradient: [Color(0xFF6A1B9A), Color(0xFF38006B)],
+      accentColor: Color(0xFFCE93D8),
+      icon: Icons.emoji_events_rounded,
+      illustrationWidgets: _PioneerIllustration(),
     ),
   ];
 
@@ -789,6 +808,186 @@ class _SafetyIllustration extends StatelessWidget {
           child: _SafetyChip(
             label: 'Trusted Contacts',
             icon: Icons.contacts_rounded,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EventsIllustration extends StatelessWidget {
+  const _EventsIllustration();
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        // Background glow
+        Container(
+          width: 140,
+          height: 140,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0xFF1A6BFF).withValues(alpha: 0.1),
+          ),
+        ),
+        // Central event card
+        Container(
+          width: 180,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1A6BFF).withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFF4D9AFF).withValues(alpha: 0.3)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.motorcycle, color: Color(0xFF4D9AFF), size: 32),
+              const SizedBox(height: 8),
+              const Text('Charity Ride', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.location_on, size: 12, color: Colors.white.withValues(alpha: 0.5)),
+                  const SizedBox(width: 3),
+                  Text('Fujairah', style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 11)),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Text('In 3 days', style: TextStyle(color: Colors.orange, fontSize: 10, fontWeight: FontWeight.w600)),
+              ),
+            ],
+          ),
+        ),
+        // QR code chip
+        Positioned(
+          top: 15,
+          right: 18,
+          child: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(Icons.qr_code, color: Color(0xFF4D9AFF), size: 22),
+          ),
+        ),
+        // Voice chip
+        Positioned(
+          bottom: 20,
+          left: 16,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.green.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.mic, color: Colors.green, size: 16),
+                const SizedBox(width: 4),
+                const Text('Voice', style: TextStyle(color: Colors.green, fontSize: 11, fontWeight: FontWeight.w600)),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PioneerIllustration extends StatelessWidget {
+  const _PioneerIllustration();
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        // Purple glow
+        Container(
+          width: 140,
+          height: 140,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0xFF6A1B9A).withValues(alpha: 0.15),
+          ),
+        ),
+        Container(
+          width: 100,
+          height: 100,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0xFF6A1B9A).withValues(alpha: 0.2),
+          ),
+        ),
+        // Trophy/badge
+        Container(
+          width: 72,
+          height: 72,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFFCE93D8), Color(0xFF6A1B9A)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF6A1B9A).withValues(alpha: 0.4),
+                blurRadius: 20,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: const Icon(
+            Icons.emoji_events_rounded,
+            color: Colors.white,
+            size: 38,
+          ),
+        ),
+        // "100" badge
+        Positioned(
+          top: 20,
+          right: 16,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: const Color(0xFFCE93D8).withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFCE93D8).withValues(alpha: 0.4)),
+            ),
+            child: const Text('100', style: TextStyle(color: Color(0xFFCE93D8), fontSize: 14, fontWeight: FontWeight.bold)),
+          ),
+        ),
+        // "Free Premium" chip
+        Positioned(
+          bottom: 20,
+          left: 14,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.star, color: Color(0xFFCE93D8), size: 14),
+                const SizedBox(width: 4),
+                const Text('Free Premium', style: TextStyle(color: Color(0xFFCE93D8), fontSize: 11, fontWeight: FontWeight.w600)),
+              ],
+            ),
           ),
         ),
       ],

@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +13,7 @@ import '../../services/profile_service.dart';
 import '../../services/analytics_service.dart';
 import '../../widgets/toast_widget.dart';
 import './widgets/bike_type_widget.dart';
+import 'package:geolocator/geolocator.dart';
 import './widgets/photo_upload_widget.dart';
 import './widgets/preferred_roads_widget.dart';
 import './widgets/ride_times_widget.dart';
@@ -62,7 +63,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   List<String> _existingBikePhotoUrls = [];
   String _emergencyContactName = '';
   String _emergencyContactPhone = '';
-
   bool get _canContinue {
     switch (_currentPage) {
       case 0:
@@ -70,17 +70,17 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
             _dateOfBirth != null &&
             _meetsMinimumAge;
       case 1:
-        return _ridingSpeed > 0;
+        return true;
       case 2:
         return _gender != null;
       case 3:
-        return _skillLevels.isNotEmpty;
+        return true;
       case 4:
         return _bikeTypes.isNotEmpty;
       case 5:
-        return _preferredRoads.isNotEmpty;
+        return true;
       case 6:
-        return _rideTimes.isNotEmpty;
+        return true;
       case 7:
         return true;
       case 8:
@@ -91,6 +91,19 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         );
         return phoneDigits.length >= 7 &&
             RegExp(r'^\d+$').hasMatch(phoneDigits);
+      default:
+        return false;
+    }
+  }
+
+  bool get _isCurrentPageOptional {
+    switch (_currentPage) {
+      case 1:
+      case 3:
+      case 5:
+      case 6:
+      case 7:
+        return true;
       default:
         return false;
     }
@@ -487,6 +500,34 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       riderBio: _bioController.text.trim(),
     );
 
+    if (currentUser == null) {
+      // No authenticated user - skip location storage
+    } else {
+    // Try to fetch and store location so this user appears in discovery
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (serviceEnabled) {
+        var permission = await Geolocator.checkPermission();
+        if (permission == LocationPermission.denied) {
+          permission = await Geolocator.requestPermission();
+        }
+        if (permission == LocationPermission.whileInUse || permission == LocationPermission.always) {
+          final position = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: Duration(seconds: 5)),
+          );
+          await supabase.from('user_profiles').upsert({
+            'id': currentUser.id,
+            'latitude': position.latitude,
+            'longitude': position.longitude,
+            'location_updated_at': DateTime.now().toIso8601String(),
+          }, onConflict: 'id');
+        }
+      }
+    } catch (_) {
+      // Non-critical - user can still use the app without location
+    }
+    }
+
     final prefs = await SharedPreferences.getInstance();
 
     if (_emergencyContactName.isEmpty && _emergencyContactPhone.isEmpty) {
@@ -546,6 +587,24 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       );
     }
   }
+  void _skipCurrentPage() {
+    switch (_currentPage) {
+      case 1: setState(() => _ridingSpeed = 0); break;
+      case 2: setState(() => _gender = null); break;
+      case 3: setState(() => _skillLevels = []); break;
+      case 5: setState(() => _preferredRoads = []); break;
+      case 6: setState(() => _rideTimes = {}); break;
+      case 7: break;
+      case 8:
+        setState(() {
+          _emergencyContactName = '';
+          _emergencyContactPhone = '';
+        });
+        break;
+    }
+    _nextPage();
+  }
+
 
   void _skip() {
     if (_isEditMode) {
@@ -700,16 +759,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 ),
                 SizedBox(height: 2.h),
                 _buildContinueButton(theme),
-                if (_currentPage == _totalPages - 1 && !_isEditMode && !_isSaving) ...[
+                if (_isCurrentPageOptional && !_isEditMode && !_isSaving) ...[
                   SizedBox(height: 1.h),
                   TextButton(
-                    onPressed: () {
-                      setState(() {
-                        _emergencyContactName = '';
-                        _emergencyContactPhone = '';
-                      });
-                      _saveAndFinish();
-                    },
+                    onPressed: _skipCurrentPage,
                     child: Text(
                       'Skip — set up later',
                       style: GoogleFonts.dmSans(
@@ -720,7 +773,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                     ),
                   ),
                 ],
-              ],
+                ],
             ),
           ),
         ),

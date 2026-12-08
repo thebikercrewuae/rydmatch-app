@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sizer/sizer.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../services/social_auth_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/analytics_service.dart';
@@ -118,12 +119,12 @@ class _RegistrationScreenState extends State<RegistrationScreen>
       final authResponse = await supabase.auth.signUp(
         email: email,
         password: password,
-      );
+        ).timeout(const Duration(seconds: 10));
       try {
         await supabase.auth.signInWithPassword(
           email: email,
           password: password,
-        );
+        ).timeout(const Duration(seconds: 5));
       } catch (_) {}
 
       debugPrint('📝 SignUp user: ${authResponse.user?.id}');
@@ -146,7 +147,7 @@ class _RegistrationScreenState extends State<RegistrationScreen>
           await supabase.auth.signInWithPassword(
             email: email,
             password: password,
-          );
+        ).timeout(const Duration(seconds: 5));
           debugPrint('✅ Sign in success: ${supabase.auth.currentUser?.id}');
         } catch (signInError) {
           debugPrint('❌ Sign in after signup failed: $signInError');
@@ -183,13 +184,13 @@ class _RegistrationScreenState extends State<RegistrationScreen>
       final referralCode = _referralCodeController.text.trim();
       bool applied = false;
       if (referralCode.isNotEmpty) {
-        applied = await ReferralService().applyReferralCode(referralCode);
+        applied = await ReferralService().applyReferralCode(referralCode).timeout(const Duration(seconds: 5));
       }
 
-      await AnalyticsService.instance.logRegistrationCompleted(
+      try { await AnalyticsService.instance.logRegistrationCompleted(
         referralCodeEntered: referralCode.isNotEmpty,
         referralApplied: applied,
-      );
+); } catch (_) {}
 
       if (mounted) {
         setState(() {
@@ -200,12 +201,12 @@ class _RegistrationScreenState extends State<RegistrationScreen>
         _successAnimController.forward();
         await Future.delayed(const Duration(seconds: 2));
         if (mounted) {
-          // Check if user joined via event QR code - skip profile setup and go straight to main screen
+          // Check if user joined via event QR code - show welcome screen, skip profile setup
           final prefs = await SharedPreferences.getInstance();
           if (!mounted) return;
           final hasPendingGroupToken = prefs.getString('pending_join_group_token') != null;
           if (hasPendingGroupToken) {
-            Navigator.pushNamedAndRemoveUntil(context, '/main-screen', (route) => false);
+            Navigator.pushNamedAndRemoveUntil(context, '/event-joiner-welcome', (route) => false);
           } else {
             Navigator.pushReplacementNamed(context, '/profile-setup-screen');
           }
@@ -369,6 +370,64 @@ class _RegistrationScreenState extends State<RegistrationScreen>
                           ),
                         if (_step == _RegistrationStep.signup) ...[
                           SizedBox(height: 2.h),
+          // Social login options
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () async {
+                final success = await SocialAuthService().signInWithGoogle();
+                if (!context.mounted) return;
+                if (success) {
+                  final prefs = await SharedPreferences.getInstance();
+                if (!context.mounted) return;
+                  final hasPendingGroupToken = prefs.getString('pending_join_group_token') != null;
+                  if (hasPendingGroupToken) {
+                    Navigator.pushNamedAndRemoveUntil(context, '/event-joiner-welcome', (route) => false);
+                  } else {
+                    Navigator.pushNamedAndRemoveUntil(context, '/main-screen', (route) => false);
+                  }
+                }
+              },
+              icon: const Icon(Icons.g_mobiledata, color: Colors.white, size: 20),
+              label: Text('Continue with Google', style: GoogleFonts.dmSans(fontSize: 13.sp, fontWeight: FontWeight.w600, color: Colors.white)),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.white,
+                side: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
+                padding: EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          ),
+          SizedBox(height: 1.5.h),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () async {
+                final success = await SocialAuthService().signInWithApple();
+                if (!context.mounted) return;
+                if (success) {
+                  final prefs = await SharedPreferences.getInstance();
+                if (!context.mounted) return;
+                  final hasPendingGroupToken = prefs.getString('pending_join_group_token') != null;
+                  if (hasPendingGroupToken) {
+                    Navigator.pushNamedAndRemoveUntil(context, '/event-joiner-welcome', (route) => false);
+                  } else {
+                    Navigator.pushNamedAndRemoveUntil(context, '/main-screen', (route) => false);
+                  }
+                }
+              },
+              icon: const Icon(Icons.apple, color: Colors.white, size: 22),
+              label: Text('Continue with Apple', style: GoogleFonts.dmSans(fontSize: 13.sp, fontWeight: FontWeight.w600, color: Colors.white)),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.white,
+                side: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
+                padding: EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          ),
+          SizedBox(height: 2.h),
+
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [

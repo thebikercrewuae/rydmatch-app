@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -441,22 +441,11 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
     }
 
     if (_myLat == null || _myLng == null) {
-      await DiagnosticsService.instance.logError(
-        feature: 'discovery',
-        action: 'load_profiles_without_location',
-        error: StateError('Viewer location is unavailable'),
-        severity: 'warning',
-        isDebug: true,
-      );
-      if (!mounted) return;
-      setState(() {
-        _allRiders.clear();
-        _filteredRiders = [];
-        _isLoading = false;
-        _isEmpty = true;
-      });
-      return;
+      // Location not available - still try to load profiles
+      // The RPC will return all active profiles sorted by newest
+      debugPrint('DiscoveryScreen: viewer location unavailable, loading without distance filter');
     }
+
 
     List<Map<String, dynamic>> allProfiles = [];
 
@@ -1652,7 +1641,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
                     : _isEmpty
                     ? _locationDisabled
                       ? _buildLocationDisabledState(theme)
-                      : EmptyStateWidget(onExpandRadius: _expandRadius)
+                      : EmptyStateWidget(onExpandRadius: _expandRadius, onBrowseEvents: () => Navigator.of(context, rootNavigator: true).pushNamed('/events-screen'))
                     : Stack(
                         children: [
                           CardSwiper(

@@ -31,11 +31,8 @@ class _PostEventScreenState extends State<PostEventScreen> {
         return;
       }
 
-      // Check if user is a pioneer member or premium subscriber
-      // These are "permanent" users who should NOT see the delete option
       bool isPermanent = false;
 
-      // Check pioneer_members table
       final pioneerResult = await client
           .from('pioneer_members')
           .select('id')
@@ -45,7 +42,6 @@ class _PostEventScreenState extends State<PostEventScreen> {
         isPermanent = true;
       }
 
-      // Check if user has premium status
       if (!isPermanent) {
         final profileResult = await client
             .from('user_profiles')
@@ -56,7 +52,6 @@ class _PostEventScreenState extends State<PostEventScreen> {
           isPermanent = true;
         }
       }
-
 
       if (mounted) {
         setState(() {
@@ -78,10 +73,42 @@ class _PostEventScreenState extends State<PostEventScreen> {
     try {
       final client = Supabase.instance.client;
       final userId = client.auth.currentUser?.id;
-      if (userId != null) {
-        await client.from('user_profiles').delete().eq('id', userId);
-        await client.auth.signOut();
+      if (userId == null) {
+        if (mounted) Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
+        return;
       }
+
+      // Safety check: never delete admin, premium, or event owner accounts
+      final profile = await client
+          .from('user_profiles')
+          .select('is_admin, is_premium')
+          .eq('id', userId)
+          .maybeSingle();
+
+      final isAdmin = profile?['is_admin'] == true;
+      final isPremium = profile?['is_premium'] == true;
+
+      final ownedEvents = await client
+          .from('events')
+          .select('id')
+          .eq('owner_id', userId)
+          .limit(1);
+      final ownsEvents = ownedEvents.isNotEmpty;
+
+      if (isAdmin || isPremium || ownsEvents) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('This account cannot be deleted as it is an admin, premium, or event organizer account. Please contact support.'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        }
+        return;
+      }
+
+      await client.from('user_profiles').delete().eq('id', userId);
+      await client.auth.signOut();
       if (mounted) {
         Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
       }
@@ -123,7 +150,7 @@ class _PostEventScreenState extends State<PostEventScreen> {
               const Icon(Icons.event_available, size: 64, color: AppTheme.secondaryDark),
               const SizedBox(height: 24),
               Text(
-                [widget.eventName, ' has ended'].join(),
+                '${widget.eventName} has ended',
                 style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
@@ -146,13 +173,13 @@ class _PostEventScreenState extends State<PostEventScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Continue using RydMatch to discover riders, join rides, and more.',
-                style: TextStyle(color: Colors.white38, fontSize: 12),
+                style: const TextStyle(color: Colors.white38, fontSize: 12),
                 textAlign: TextAlign.center,
               ),
+              const SizedBox(height: 24),
               if (!_isPermanentUser) ...[
-                const SizedBox(height: 24),
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton(
@@ -174,7 +201,6 @@ class _PostEventScreenState extends State<PostEventScreen> {
                   textAlign: TextAlign.center,
                 ),
               ] else ...[
-                const SizedBox(height: 24),
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -188,7 +214,7 @@ class _PostEventScreenState extends State<PostEventScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          "You are a valued RydMatch member. Your account will remain active.",
+                          "You're a valued RydMatch member. Your account will remain active.",
                           style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 12),
                         ),
                       ),
