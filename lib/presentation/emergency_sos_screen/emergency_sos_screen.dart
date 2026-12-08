@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -285,7 +285,7 @@ class _EmergencySosScreenState extends State<EmergencySosScreen> {
         );
       }
 
-      await AnalyticsService.instance.logSosTriggered(
+      AnalyticsService.instance.logSosTriggered(
         latitude: _latitude,
         longitude: _longitude,
       );

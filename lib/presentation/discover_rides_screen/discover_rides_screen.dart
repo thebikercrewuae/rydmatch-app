@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:sizer/sizer.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../services/analytics_service.dart';
 
 import '../../widgets/toast_widget.dart';
 
@@ -110,6 +111,7 @@ class _DiscoverRidesScreenState extends State<DiscoverRidesScreen> {
       final data = result as Map<String, dynamic>;
 
       if (data['success'] == true) {
+        AnalyticsService.instance.openRideJoined();
         if (mounted) {
           AppToast.show(
             context,

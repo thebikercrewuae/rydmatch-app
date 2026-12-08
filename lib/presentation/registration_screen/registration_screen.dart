@@ -186,7 +186,7 @@ class _RegistrationScreenState extends State<RegistrationScreen>
         applied = await ReferralService().applyReferralCode(referralCode);
       }
 
-      await AnalyticsService.instance.logRegistrationCompleted(
+      AnalyticsService.instance.logRegistrationCompleted(
         referralCodeEntered: referralCode.isNotEmpty,
         referralApplied: applied,
       );

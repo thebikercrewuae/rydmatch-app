@@ -1,10 +1,11 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
 import './services/haptic_service.dart';
@@ -109,12 +110,41 @@ void main() async {
     initialRoute = '/';
   }
 
-  try { FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler); } catch (_) {}
+  // Initialize Firebase for native mobile platforms.
+  bool firebaseReady = false;
+
+  if (!kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+       defaultTargetPlatform == TargetPlatform.iOS)) {
+    try {
+      await Firebase.initializeApp()
+          .timeout(const Duration(seconds: 5));
+
+      firebaseReady = true;
+
+      FirebaseMessaging.onBackgroundMessage(
+        firebaseMessagingBackgroundHandler,
+      );
+
+      debugPrint('Firebase: initialized successfully');
+    } catch (e, stack) {
+      debugPrint('Firebase: initialization failed: $e');
+      debugPrintStack(stackTrace: stack);
+    }
+  }
   try { await ThemeService().loadThemeMode().timeout(const Duration(seconds: 3)); } catch (_) {}
   try { await HapticService.instance.init().timeout(const Duration(seconds: 2)); } catch (_) {}
   try { await PremiumService().init().timeout(const Duration(seconds: 5)); } catch (_) {}
   try { await StravaService.instance.init().timeout(const Duration(seconds: 3)); } catch (_) {}
-  try { await PushNotificationService().initialize().timeout(const Duration(seconds: 5)); } catch (_) {}
+  if (firebaseReady) {
+    try {
+      await PushNotificationService()
+          .initialize()
+          .timeout(const Duration(seconds: 5));
+    } catch (e) {
+      debugPrint('PushNotificationService: initialization failed: $e');
+    }
+  }
 
   final String finalRoute = initialRoute;
   final String? finalJoinGroupId = joinGroupId;

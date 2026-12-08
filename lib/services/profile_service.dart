@@ -206,10 +206,14 @@ class ProfileService {
     if (uniqueIds.isEmpty) return const {};
 
     final photosByUser = <String, List<String>>{};
-    for (final userId in uniqueIds) {
-      photosByUser[userId] = await resolvePhotoUrls(
+    // Parallelize photo URL resolution instead of sequential await
+    final profileFutures = uniqueIds.map((userId) async {
+      return MapEntry(userId, await resolvePhotoUrls(
         profilePhotoUrlsByUser[userId] ?? const [],
-      );
+      ));
+    });
+    for (final entry in await Future.wait(profileFutures)) {
+      photosByUser[entry.key] = entry.value;
     }
 
     try {
@@ -228,15 +232,18 @@ class ProfileService {
         garageUrlsByUser.putIfAbsent(userId, () => []).add(photoUrl);
       }
 
-      for (final entry in garageUrlsByUser.entries) {
-        final resolvedGarageUrls = await resolvePhotoUrls(entry.value);
-        photosByUser.putIfAbsent(entry.key, () => []);
-        for (final url in resolvedGarageUrls) {
-          if (!photosByUser[entry.key]!.contains(url)) {
-            photosByUser[entry.key]!.add(url);
-          }
+    // Parallelize garage URL resolution
+    final garageFutures = garageUrlsByUser.entries.map((entry) async {
+      return MapEntry(entry.key, await resolvePhotoUrls(entry.value));
+    });
+    for (final entry in await Future.wait(garageFutures)) {
+      photosByUser.putIfAbsent(entry.key, () => []);
+      for (final url in entry.value) {
+        if (!photosByUser[entry.key]!.contains(url)) {
+          photosByUser[entry.key]!.add(url);
         }
       }
+    }
     } catch (e) {
       await DiagnosticsService.instance.logError(
         feature: 'profile_media',

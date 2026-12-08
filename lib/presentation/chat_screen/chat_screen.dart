@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sizer/sizer.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -472,7 +472,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
             });
           }
           // Log message send analytics
-          await AnalyticsService.instance.logMessageSent(
+          AnalyticsService.instance.logMessageSent(
             conversationId: conversationId,
           );
         } catch (e) {

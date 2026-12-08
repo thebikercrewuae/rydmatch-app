@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -231,16 +231,14 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
         locationAttempts = 1;
         position = await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.medium,
-            timeLimit: Duration(seconds: 8),
+            timeLimit: Duration(seconds: 5),
           ),
         );
       } on TimeoutException {
         locationAttempts = 2;
         position = await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.low,
-            timeLimit: Duration(seconds: 8),
+            timeLimit: Duration(seconds: 3),
           ),
         );
       }
@@ -821,7 +819,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
       );
 
       if (result.isMatch && mounted) {
-        await AnalyticsService.instance.logMatchCreated(
+        AnalyticsService.instance.logMatchCreated(
           matchedUserId: swipedId,
         );
         if (!mounted) return;

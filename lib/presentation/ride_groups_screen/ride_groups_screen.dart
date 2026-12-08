@@ -43,7 +43,7 @@ class _RideGroupsScreenState extends State<RideGroupsScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
     PremiumService().addListener(_handlePremiumChanged);
     _loadGroups();
     _checkPendingJoin();
@@ -653,11 +653,12 @@ class _RideGroupsScreenState extends State<RideGroupsScreen>
               }
             }
 
-            await AnalyticsService.instance.logRideGroupCreated(
+            AnalyticsService.instance.logRideGroupCreated(
               groupId: groupId,
               inviteeCount: invitees.length,
               hasPlannedRoute: group.routePolyline.length >= 2,
               rideCommunity: group.rideCommunity,
+          isOpenRide: group.isOpenRide,
             );
 
             await _loadGroups();
@@ -713,7 +714,8 @@ class _RideGroupsScreenState extends State<RideGroupsScreen>
         await _loadGroups();
         if (mounted) {
           _tabController.animateTo(0);
-          AppToast.show(context, message: 'Joined !', type: ToastType.success);
+          AnalyticsService.instance.openRideJoined();
+        AppToast.show(context, message: 'Joined !', type: ToastType.success);
         }
       } else {
         final error = data['error'] as String? ?? 'Could not join ride';
@@ -760,7 +762,7 @@ class _RideGroupsScreenState extends State<RideGroupsScreen>
         );
       }
 
-      await AnalyticsService.instance.logRideGroupJoined(groupId: group.id);
+      AnalyticsService.instance.logRideGroupJoined(groupId: group.id);
       await _loadGroups();
 
       if (mounted) {

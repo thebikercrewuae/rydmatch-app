@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/material.dart';
@@ -498,9 +498,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     }
 
     if (_isEditMode) {
-      await AnalyticsService.instance.logProfileUpdated();
+      AnalyticsService.instance.logProfileUpdated();
     } else {
-      await AnalyticsService.instance.logProfileCreated();
+      AnalyticsService.instance.logProfileCreated();
     }
 
     if (mounted) {
