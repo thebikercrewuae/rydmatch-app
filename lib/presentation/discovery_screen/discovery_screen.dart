@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -27,6 +27,7 @@ import './widgets/filter_panel_widget.dart';
 import './widgets/match_category_modal_widget.dart';
 import './widgets/match_interaction_overlay.dart';
 import './widgets/rider_card_widget.dart';
+import '../../services/navigation_observer.dart';
 
 class DiscoveryScreen extends StatefulWidget {
   const DiscoveryScreen({super.key});
@@ -35,7 +36,8 @@ class DiscoveryScreen extends StatefulWidget {
   State<DiscoveryScreen> createState() => _DiscoveryScreenState();
 }
 
-class _DiscoveryScreenState extends State<DiscoveryScreen> {
+class _DiscoveryScreenState extends State<DiscoveryScreen>
+    with RouteAware {
   bool _showFilterPanel = false;
   final CardSwiperController _swiperController = CardSwiperController();
 
@@ -77,6 +79,49 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
     _initLocationAndLoad();
   }
 
+  PageRoute<dynamic>? _observedRoute;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    final route = ModalRoute.of(context);
+
+    if (route is PageRoute<dynamic> &&
+        route != _observedRoute) {
+      appRouteObserver.unsubscribe(this);
+      _observedRoute = route;
+      appRouteObserver.subscribe(this, route);
+    }
+  }
+
+  @override
+  void didPush() {
+    _logDiscoveryView();
+  }
+
+  @override
+  void didPopNext() {
+    _logDiscoveryView();
+  }
+
+  void _logDiscoveryView() {
+    if (!mounted || _observedRoute?.isCurrent != true) {
+      return;
+    }
+
+    unawaited(
+      AnalyticsService.instance.discoveryViewed(),
+    );
+  }
+
+  @override
+  void dispose() {
+    appRouteObserver.unsubscribe(this);
+    super.dispose();
+  }
+
+
   Future<void> _initLocationAndLoad() async {
     final supabase = Supabase.instance.client;
     final currentUser = supabase.auth.currentUser;
@@ -101,7 +146,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
       _loadSwipedIds(),
       _loadMyProfile(),
       _fetchAndStoreLocation(),
-    ]);
+    ]).timeout(const Duration(seconds: 10));
 
     await _loadRiders();
   }
@@ -140,7 +185,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
           .from('swipes')
           .select('swiped_id')
           .eq('swiper_id', currentUser.id)
-          .eq('direction', 'right');
+        .eq('direction', 'right').timeout(const Duration(seconds: 5));
 
       final ids = List<Map<String, dynamic>>.from(
         data,
@@ -170,7 +215,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
             'full_name, email, avatar_url, gender, same_gender_matching, ride_mode, mixed_community_matching',
           )
           .eq('id', currentUser.id)
-          .single();
+        .single().timeout(const Duration(seconds: 5));
 
       final name = (data['full_name'] as String?)?.isNotEmpty == true
           ? data['full_name'] as String
@@ -231,16 +276,14 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
         locationAttempts = 1;
         position = await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.medium,
-            timeLimit: Duration(seconds: 8),
+            timeLimit: Duration(seconds: 5),
           ),
         );
       } on TimeoutException {
         locationAttempts = 2;
         position = await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.low,
-            timeLimit: Duration(seconds: 8),
+            timeLimit: Duration(seconds: 3),
           ),
         );
       }
@@ -298,7 +341,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
       final profile = await Supabase.instance.client
           .from('user_profiles')
           .select('latitude, longitude, location_updated_at')
-          .eq('user_id', user.id)
+        .eq('id', user.id)
           .maybeSingle();
       final latitude = (profile?['latitude'] as num?)?.toDouble();
       final longitude = (profile?['longitude'] as num?)?.toDouble();
@@ -464,7 +507,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
           'p_limit': 50,
           'p_offset': 0,
         },
-      );
+        ).timeout(const Duration(seconds: 10));
 
       allProfiles = List<Map<String, dynamic>>.from(rawAll as List<dynamic>);
     } catch (e) {
@@ -810,7 +853,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen> {
       );
 
       if (result.isMatch && mounted) {
-        await AnalyticsService.instance.logMatchCreated(
+        AnalyticsService.instance.logMatchCreated(
           matchedUserId: swipedId,
         );
         if (!mounted) return;

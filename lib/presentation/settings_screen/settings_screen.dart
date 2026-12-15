@@ -15,6 +15,7 @@ import '../../services/theme_service.dart';
 import '../../services/session_service.dart';
 import '../../services/haptic_service.dart';
 import '../../services/referral_service.dart';
+import '../../services/analytics_service.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../widgets/app_icons.dart';
 import '../../widgets/app_logo_widget.dart';
@@ -1607,6 +1608,7 @@ SettingsSectionWidget(
   }
 
   Future<void> _shareInviteLink(BuildContext context) async {
+    AnalyticsService.instance.inviteShareOpened();
     try {
       final stats = await ReferralService().getOrCreateReferralCode();
       if (stats == null || stats.code.isEmpty) {

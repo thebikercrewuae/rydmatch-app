@@ -104,7 +104,7 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen>
 
   Future<void> _handleSubscribe() async {
     final package = RevenueCatService.instance.premiumPackage;
-    await AnalyticsService.instance.logPremiumSubscribeStarted(
+    AnalyticsService.instance.logPremiumSubscribeStarted(
       betaUnlockEnabled: _betaPremiumUnlockEnabled,
       price: package?.storeProduct.priceString,
       currencyCode: package?.storeProduct.currencyCode,
@@ -116,7 +116,7 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen>
     }
 
     if (!_revenueCatAvailable || package == null) {
-      await AnalyticsService.instance.logPremiumPurchaseResult(
+      AnalyticsService.instance.logPremiumPurchaseResult(
         status: 'store_unavailable',
         source: 'subscribe_button',
         productId: package?.storeProduct.identifier,
@@ -133,7 +133,7 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen>
     try {
       final active = await RevenueCatService.instance.purchasePremiumPackage();
       if (!active) {
-        await AnalyticsService.instance.logPremiumPurchaseResult(
+        AnalyticsService.instance.logPremiumPurchaseResult(
           status: 'missing_entitlement',
           source: 'revenuecat_purchase',
           productId: package.storeProduct.identifier,
@@ -155,7 +155,7 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen>
         return;
       }
 
-      await AnalyticsService.instance.logPremiumPurchaseResult(
+      AnalyticsService.instance.logPremiumPurchaseResult(
         status: 'success',
         source: 'revenuecat_purchase',
         productId: package.storeProduct.identifier,
@@ -170,7 +170,7 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen>
       );
     } on PlatformException catch (e) {
       if (!mounted) return;
-      await AnalyticsService.instance.logPremiumPurchaseResult(
+      AnalyticsService.instance.logPremiumPurchaseResult(
         status: 'error',
         source: 'revenuecat_purchase',
         productId: package.storeProduct.identifier,
@@ -193,7 +193,7 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen>
       _showStoreMessage('Purchase could not be completed.');
     } catch (e) {
       if (!mounted) return;
-      await AnalyticsService.instance.logPremiumPurchaseResult(
+      AnalyticsService.instance.logPremiumPurchaseResult(
         status: 'error',
         source: 'revenuecat_purchase',
         productId: package.storeProduct.identifier,
@@ -232,12 +232,12 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen>
     }
 
     await PremiumService().refresh(reason: 'beta_subscribe_button');
-    await AnalyticsService.instance.logPremiumPurchaseResult(
+    AnalyticsService.instance.logPremiumPurchaseResult(
       status: 'success',
       source: 'beta_subscribe_button',
       productId: _premiumProductId,
     );
-    await AnalyticsService.instance.logPremiumConverted(plan: 'beta_premium');
+    AnalyticsService.instance.logPremiumConverted(plan: 'beta_premium', source: 'beta_premium');
 
     if (!mounted) return;
     setState(() {
@@ -259,7 +259,7 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen>
     try {
       final active = await RevenueCatService.instance.restorePurchases();
       if (!active) {
-        await AnalyticsService.instance.logPremiumPurchaseResult(
+        AnalyticsService.instance.logPremiumPurchaseResult(
           status: 'no_active_subscription',
           source: 'revenuecat_restore',
           productId: RevenueCatService
@@ -275,7 +275,7 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen>
         return;
       }
 
-      await AnalyticsService.instance.logPremiumPurchaseResult(
+      AnalyticsService.instance.logPremiumPurchaseResult(
         status: 'success',
         source: 'revenuecat_restore',
         productId:
@@ -290,7 +290,7 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen>
       );
     } catch (e) {
       if (!mounted) return;
-      await AnalyticsService.instance.logPremiumPurchaseResult(
+      AnalyticsService.instance.logPremiumPurchaseResult(
         status: 'error',
         source: 'revenuecat_restore',
         productId:
@@ -338,7 +338,12 @@ class _PremiumSubscriptionScreenState extends State<PremiumSubscriptionScreen>
       return;
     }
 
-    await AnalyticsService.instance.logPremiumConverted(plan: analyticsPlan);
+    AnalyticsService.instance.logPremiumConverted(
+        plan: analyticsPlan,
+        source: source == 'revenuecat_restore'
+            ? 'restored_subscription'
+            : 'paid_subscription',
+      );
 
     if (!mounted) return;
     setState(() {

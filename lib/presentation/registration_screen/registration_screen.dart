@@ -1,4 +1,4 @@
-﻿import 'package:flutter/gestures.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sizer/sizer.dart';
@@ -187,10 +187,10 @@ class _RegistrationScreenState extends State<RegistrationScreen>
         applied = await ReferralService().applyReferralCode(referralCode).timeout(const Duration(seconds: 5));
       }
 
-      try { await AnalyticsService.instance.logRegistrationCompleted(
-        referralCodeEntered: referralCode.isNotEmpty,
-        referralApplied: applied,
-); } catch (_) {}
+    AnalyticsService.instance.logRegistrationCompleted(
+      referralCodeEntered: referralCode.isNotEmpty,
+      referralApplied: applied,
+    );
 
       if (mounted) {
         setState(() {

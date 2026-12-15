@@ -89,6 +89,11 @@
 	</array>
 	<key>FirebaseAppDelegateProxyEnabled</key>
 	<false/>
+	<!-- Firebase Analytics privacy configuration -->
+	<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED</key>
+	<true/>
+	<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>
+	<false/>
 	<key>NSCalendarsUsageDescription</key>
 	<string>RydMatch adds event details to your calendar so you don't miss your rides.</string>
 </dict>

@@ -539,9 +539,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     }
 
     if (_isEditMode) {
-      await AnalyticsService.instance.logProfileUpdated();
+      AnalyticsService.instance.logProfileUpdated();
     } else {
-      await AnalyticsService.instance.logProfileCreated();
+      AnalyticsService.instance.logProfileCreated();
     }
 
     if (mounted) {

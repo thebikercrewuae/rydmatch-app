@@ -490,7 +490,7 @@ class _FilterPanelWidgetState extends State<FilterPanelWidget> {
                 Switch(
                   value: _onlineOnly,
                   onChanged: (v) => setState(() => _onlineOnly = v),
-                  activeThumbColor: theme.colorScheme.primary,
+          activeThumbColor: theme.colorScheme.primary,
                 ),
               ],
             ),

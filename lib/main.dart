@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
 import './services/haptic_service.dart';
@@ -16,6 +17,7 @@ import './services/session_service.dart';
 import './services/strava_service.dart';
 import './services/supabase_service.dart';
 import './services/theme_service.dart';
+import './services/navigation_observer.dart';
 import './widgets/custom_error_widget.dart';
 import 'core/app_export.dart';
 import 'presentation/ride_groups_screen/ride_groups_screen.dart';
@@ -83,16 +85,16 @@ void main() async {
     } else if (sessionActive) {
       final supabaseUser = Supabase.instance.client.auth.currentUser;
       if (supabaseUser != null) {
-        try { await ProfileService.restoreProfileFromSupabase().timeout(const Duration(seconds: 5)); } catch (_) {}
+        unawaited(ProfileService.restoreProfileFromSupabase().timeout(const Duration(seconds: 5)).catchError((_) {}));
         initialRoute = '/main-screen';
       } else {
         bool recovered = false;
-        for (int i = 0; i < 4; i++) {
-          await Future.delayed(const Duration(milliseconds: 500));
+        for (int i = 0; i < 2; i++) {
+          await Future.delayed(const Duration(milliseconds: 300));
           if (Supabase.instance.client.auth.currentUser != null) { recovered = true; break; }
         }
         if (recovered) {
-          try { await ProfileService.restoreProfileFromSupabase().timeout(const Duration(seconds: 5)); } catch (_) {}
+          unawaited(ProfileService.restoreProfileFromSupabase().timeout(const Duration(seconds: 5)).catchError((_) {}));
           initialRoute = '/main-screen';
         } else {
           await SessionService.clearSession();
@@ -109,12 +111,42 @@ void main() async {
     initialRoute = '/';
   }
 
-  try { FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler); } catch (_) {}
-  try { await ThemeService().loadThemeMode().timeout(const Duration(seconds: 3)); } catch (_) {}
-  try { await HapticService.instance.init().timeout(const Duration(seconds: 2)); } catch (_) {}
-  try { await PremiumService().init().timeout(const Duration(seconds: 5)); } catch (_) {}
-  try { await StravaService.instance.init().timeout(const Duration(seconds: 3)); } catch (_) {}
-  try { await PushNotificationService().initialize().timeout(const Duration(seconds: 5)); } catch (_) {}
+  // Initialize Firebase for native mobile platforms.
+  bool firebaseReady = false;
+
+  if (!kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+       defaultTargetPlatform == TargetPlatform.iOS)) {
+    try {
+      await Firebase.initializeApp()
+          .timeout(const Duration(seconds: 5));
+
+      firebaseReady = true;
+
+      FirebaseMessaging.onBackgroundMessage(
+        firebaseMessagingBackgroundHandler,
+      );
+
+      debugPrint('Firebase: initialized successfully');
+    } catch (e, stack) {
+      debugPrint('Firebase: initialization failed: $e');
+      debugPrintStack(stackTrace: stack);
+    }
+  }
+// Run non-critical init calls in parallel — these should not block app launch
+  // Run non-critical init calls in parallel
+  final initFutures = <Future>[
+    ThemeService().loadThemeMode().timeout(const Duration(seconds: 3)).catchError((_) {}),
+    HapticService.instance.init().timeout(const Duration(seconds: 2)).catchError((_) {}),
+    PremiumService().init().timeout(const Duration(seconds: 5)).catchError((_) {}),
+    StravaService.instance.init().timeout(const Duration(seconds: 3)).catchError((_) {}),
+  ];
+  if (firebaseReady) {
+    initFutures.add(
+      PushNotificationService().initialize().timeout(const Duration(seconds: 5)).catchError((_) {}),
+    );
+  }
+  await Future.wait(initFutures);
 
   final String finalRoute = initialRoute;
   final String? finalJoinGroupId = joinGroupId;
@@ -417,6 +449,7 @@ class _MyAppState extends State<MyApp> {
           },
           debugShowCheckedModeBanner: false,
           navigatorKey: _navigatorKey,
+          navigatorObservers: [appRouteObserver],
           routes: AppRoutes.routes,
           initialRoute: widget.initialRoute,
         );

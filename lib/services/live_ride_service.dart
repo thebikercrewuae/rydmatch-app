@@ -156,7 +156,7 @@ class LiveRideService {
         _currentSessionId = existingSession.id;
         _isLocationSharingEnabled = true;
         await _joinAsParticipant(existingSession.id, userId);
-        await AnalyticsService.instance.logLiveRideJoined(
+        AnalyticsService.instance.logLiveRideJoined(
           sessionId: existingSession.id,
           rideGroupId: rideGroupId,
           reusedExistingSession: true,
@@ -194,7 +194,7 @@ class LiveRideService {
 
       await _joinAsParticipant(session.id, userId);
       await _notifyGroupMembers(rideGroupId, session.id);
-      await AnalyticsService.instance.logLiveRideStarted(
+      AnalyticsService.instance.logLiveRideStarted(
         sessionId: session.id,
         rideGroupId: rideGroupId,
       );
@@ -236,7 +236,7 @@ class LiveRideService {
       _isLocationSharingEnabled = true;
 
       await _joinAsParticipant(session.id, userId);
-      await AnalyticsService.instance.logLiveRideJoined(
+      AnalyticsService.instance.logLiveRideJoined(
         sessionId: session.id,
         rideGroupId: session.rideGroupId,
         reusedExistingSession: false,
@@ -290,17 +290,38 @@ class LiveRideService {
 
   Future<void> endRide() async {
     try {
-      if (_currentSessionId == null) return;
+      final sessionId = _currentSessionId;
+      if (sessionId == null) {
+        _stopTracking();
+        return;
+      }
 
-      await _supabase
+      // Atomic conditional update: only complete sessions that are not
+      // already completed. The .neq prevents concurrent requests
+      // from completing the same session twice.
+      final updatedSession = await _supabase
           .from('live_ride_sessions')
           .update({
             'status': 'completed',
             'ended_at': DateTime.now().toUtc().toIso8601String(),
           })
-          .eq('id', _currentSessionId!);
+          .eq('id', sessionId)
+          .neq('status', 'completed')
+          .select('id')
+          .maybeSingle();
 
       _stopTracking();
+
+      // Only log analytics if the database returned an updated row.
+      // If the session was already completed, the conditional update
+      // matches zero rows and we skip the analytics event.
+      if (updatedSession != null) {
+        unawaited(
+          AnalyticsService.instance.logRideCompleted(
+            sessionId: sessionId,
+          ),
+        );
+      }
     } catch (e) {
       debugPrint('LiveRideService.endRide error: $e');
       await DiagnosticsService.instance.logError(

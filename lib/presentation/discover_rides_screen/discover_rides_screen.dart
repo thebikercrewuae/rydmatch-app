@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
+import '../../services/navigation_observer.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:sizer/sizer.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../services/analytics_service.dart';
 
 import '../../widgets/toast_widget.dart';
 
@@ -13,7 +16,9 @@ class DiscoverRidesScreen extends StatefulWidget {
   State<DiscoverRidesScreen> createState() => _DiscoverRidesScreenState();
 }
 
-class _DiscoverRidesScreenState extends State<DiscoverRidesScreen> {
+class _DiscoverRidesScreenState
+    extends State<DiscoverRidesScreen>
+    with RouteAware {
   List<Map<String, dynamic>> _rides = [];
   bool _isLoading = true;
   bool _locationError = false;
@@ -26,6 +31,49 @@ class _DiscoverRidesScreenState extends State<DiscoverRidesScreen> {
     super.initState();
     _loadRides();
   }
+
+  PageRoute<dynamic>? _observedRoute;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    final route = ModalRoute.of(context);
+
+    if (route is PageRoute<dynamic> &&
+        route != _observedRoute) {
+      appRouteObserver.unsubscribe(this);
+      _observedRoute = route;
+      appRouteObserver.subscribe(this, route);
+    }
+  }
+
+  @override
+  void didPush() {
+    _logOpenRideView();
+  }
+
+  @override
+  void didPopNext() {
+    _logOpenRideView();
+  }
+
+  void _logOpenRideView() {
+    if (!mounted || _observedRoute?.isCurrent != true) {
+      return;
+    }
+
+    unawaited(
+      AnalyticsService.instance.openRideViewed(),
+    );
+  }
+
+  @override
+  void dispose() {
+    appRouteObserver.unsubscribe(this);
+    super.dispose();
+  }
+
 
   Future<void> _loadRides() async {
     setState(() {
@@ -110,6 +158,7 @@ class _DiscoverRidesScreenState extends State<DiscoverRidesScreen> {
       final data = result as Map<String, dynamic>;
 
       if (data['success'] == true) {
+        AnalyticsService.instance.openRideJoined();
         if (mounted) {
           AppToast.show(
             context,
