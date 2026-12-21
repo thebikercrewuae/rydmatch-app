@@ -74,6 +74,14 @@
 			<string>https</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.googleusercontent.apps.330733536584-ebhnn6no1sqngpg3qap04e6pbg5q56o3</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.330733536584-ebhnn6no1sqngpg3qap04e6pbg5q56o3</string>
+			</array>
+		</dict>
 	</array>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>

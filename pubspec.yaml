@@ -1,7 +1,7 @@
 name: rydmatch
 description: RydMatch - Just Ride
 publish_to: none
-version: 1.0.51+53
+version: 1.0.52+54
 
 environment:
   sdk: ^3.9.0
