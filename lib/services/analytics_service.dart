@@ -1,74 +1,27 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Centralized analytics service with selective dual-logging.
-///
-/// **Firebase Analytics** receives privacy-minimized, aggregated data for
-/// marketing intelligence. No user IDs, names, emails, phone numbers,
-/// private messages, or precise GPS coordinates are sent to Firebase.
-/// Note: Firebase Analytics is not fully anonymous — it collects
-/// app-instance identifiers and automatic device/usage data. Custom
-/// payloads are privacy-minimized, not anonymized.
-///
-/// **Supabase** receives full operational records with user IDs and
-/// contextual data for business intelligence, reporting, and audit.
-///
-  // Analytics methods return Futures.
-/// must never delay user actions, safety features, or realtime
-/// functionality. Each call has a 3-second timeout and graceful
-/// error handling.
+/// Centralized analytics service.
+/// Firebase Analytics is temporarily disabled (iOS 27 compatibility).
+/// Supabase analytics continue working normally.
+
 class AnalyticsService {
   AnalyticsService._();
 
   static final AnalyticsService instance = AnalyticsService._();
 
-  // ── Platform availability ──────────────────────────────
+  // â”€â”€ Core routing (internal) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-  bool get _firebaseAvailable {
-    if (kIsWeb) return false;
-    if (defaultTargetPlatform != TargetPlatform.android &&
-        defaultTargetPlatform != TargetPlatform.iOS) {
-      return false;
-    }
-    return Firebase.apps.isNotEmpty;
-  }
-
-  // ── Core routing (internal, never called directly) ────
-
-  /// Converts Boolean values to integers (1/0) for Firebase compatibility.
-  Map<String, Object> _sanitizeForFirebase(Map<String, Object>? params) {
-    if (params == null) return {};
-    final sanitized = <String, Object>{};
-    params.forEach((key, value) {
-      if (value is bool) {
-        sanitized[key] = value ? 1 : 0;
-      } else {
-        sanitized[key] = value;
-      }
-    });
-    return sanitized;
-  }
-
-  /// Logs to Firebase Analytics only (internal).
+  /// Firebase Analytics â€” temporarily disabled.
   Future<void> _logFirebaseOnly(
     String name, {
     Map<String, Object>? parameters,
   }) async {
-    try {
-      if (!_firebaseAvailable) return;
-      final sanitized = _sanitizeForFirebase(parameters);
-      await FirebaseAnalytics.instance
-          .logEvent(name: name, parameters: sanitized)
-          .timeout(const Duration(seconds: 3));
-    } catch (e) {
-      debugPrint('Analytics [Firebase] failed - $name: $e');
-    }
+    return;
   }
 
-  /// Logs to Supabase only (internal).
+  /// Supabase only (internal).
   Future<void> _logSupabaseOnly(
     String eventType, {
     Map<String, dynamic>? data,
@@ -87,7 +40,7 @@ class AnalyticsService {
     }
   }
 
-  /// Logs to both platforms with differentiated payloads (internal).
+  /// Logs to both Firebase (no-op) and Supabase.
   Future<void> _logBoth(
     String name, {
     Map<String, Object>? firebaseParams,
@@ -99,13 +52,12 @@ class AnalyticsService {
     ]);
   }
 
-  // ── Public API ─────────────────────────────────────────
-  // Analytics methods return Futures.
+  // â”€â”€ Public API â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
   Future<void> logProfileCreated() =>
       _logBoth('profile_created');
 
-  /// Profile updated — Supabase only (operational record).
+  /// Profile updated â€” Supabase only (operational record).
   Future<void> logProfileUpdated() =>
       _logSupabaseOnly('profile_updated');
 
@@ -190,7 +142,7 @@ class AnalyticsService {
     final eventType = direction == 'right'
         ? 'swipe_right'
         : direction == 'top'
-            ? 'super_like'
+            ? 'swipe_super'
             : 'swipe_left';
     return _logBoth(eventType,
         firebaseParams: {'direction': direction},
@@ -265,8 +217,7 @@ class AnalyticsService {
             'reused_existing_session': reusedExistingSession,
           });
 
-  /// SOS — Supabase only (operational record with GPS).
-  /// Non-blocking: never delays safety functionality.
+  /// SOS â€” Supabase only (operational record with GPS).
   Future<void> logSosTriggered({double? latitude, double? longitude}) =>
       _logSupabaseOnly('sos_triggered', data: {
         if (latitude != null) 'latitude': latitude,
@@ -274,42 +225,36 @@ class AnalyticsService {
         'triggered_at': DateTime.now().toIso8601String(),
       });
 
-  /// Discovery tab became visible — Firebase only (marketing engagement).
+  /// Discovery tab became visible â€” Firebase only (marketing engagement).
   Future<void> discoveryViewed() =>
       _logFirebaseOnly('discovery_viewed');
 
-  /// Open Ride details viewed — Firebase only (marketing engagement).
+  /// Open Ride details viewed â€” Firebase only (marketing engagement).
   Future<void> openRideViewed() =>
       _logFirebaseOnly('open_ride_viewed');
 
-  /// Open Ride successfully joined — Firebase only.
-  /// Supabase already records this via join_open_ride RPC.
+  /// Open Ride joined â€” Firebase only.
   Future<void> openRideJoined() =>
       _logFirebaseOnly('open_ride_joined');
 
-  /// Invite share sheet opened — Firebase only.
-  /// We cannot confirm the invitation was actually sent (native share sheet
-  /// doesn't report delivery), so we use 'invite_share_opened' not 'invite_sent'.
+  /// Invite sent â€” Firebase only.
+  Future<void> inviteSent() =>
+      _logFirebaseOnly('invite_sent');
+
+  /// Invite share sheet opened â€” Firebase only (cannot confirm actual send).
   Future<void> inviteShareOpened() =>
       _logFirebaseOnly('invite_share_opened');
 
-  /// Ride completed — dual-logged.
-  /// Firebase: privacy-minimized marketing engagement data.
-  // Use unawaited() at call sites to avoid delaying user actions.
-  // Each logging destination handles its own errors and timeout.
-  /// Supabase: full record with session ID (operational: ride history).
-  /// Only called when a ride is explicitly completed (not cancelled/abandoned).
-  Future<void> logRideCompleted({String? sessionId}) =>
+  /// Ride completed â€” both Firebase and Supabase.
+  Future<void> logRideCompleted({required String sessionId}) =>
       _logBoth('ride_completed',
           firebaseParams: {},
           supabaseData: {
-            if (sessionId != null) 'session_id': sessionId,
+            'session_id': sessionId,
             'completed_at': DateTime.now().toIso8601String(),
           });
 
-  /// Premium conversion — distinguishes paid vs free vs restored.
-  /// [source] should be one of: 'paid_subscription', 'beta_premium',
-  /// 'restored_subscription', 'renewed_subscription'.
+  /// Premium conversion â€” distinguishes paid vs free vs restored.
   Future<void> logPremiumConverted({
     String? plan,
     required String source,
