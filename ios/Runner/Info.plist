@@ -104,5 +104,11 @@
 	<false/>
 	<key>NSCalendarsUsageDescription</key>
 	<string>RydMatch adds event details to your calendar so you don't miss your rides.</string>
-</dict>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+
+	</dict>
 </plist>
